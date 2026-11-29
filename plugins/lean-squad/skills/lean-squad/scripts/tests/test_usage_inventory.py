@@ -5,9 +5,11 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
+sys.path.insert(0, str(Path(__file__).parents[1]))
 SPEC = importlib.util.spec_from_file_location(
     'usage_inventory', Path(__file__).parents[1] / 'usage_inventory.py')
 INVENTORY = importlib.util.module_from_spec(SPEC)

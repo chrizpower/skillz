@@ -30,8 +30,7 @@ measurement helpers support Codex logs; optimization and preparation do not requ
 
 Start with the current checkpoint, contract and relevant source spans. Prefer
 final closeout evidence over interim records; load history only when it can
-change a decision. Select relevant results and failure diagnostics; keep full
-outputs in linked artifacts. Use concise updates without losing precision.
+change a decision. Link full outputs and quote only relevant results and diagnostics.
 For repeated evidence or equivalent task instances, read
 [evidence and review reuse](references/review-reuse.md).
 
@@ -40,14 +39,12 @@ independent bounded task justifies coordination cost. Assign objective, base,
 owned paths, invariants, checks, exclusions and expected result. Name who needs
 that result and when; preserve other writers' edits.
 
-Start new agents with fresh context by default. Use the runtime's supported
-option; when available, set `fork_turns="none"`. Include applicable instructions
+Start new agents with fresh context by default. Use the supported history option. Include applicable instructions
 and relevant conversation decisions in the brief. Inherit history only when
 the assignment needs it.
 
-Reuse agents for targeted fixes within the same bounded scope. A follow-up
-retains context. Use a fresh reviewer when changed scope or requirements
-invalidate prior assumptions.
+Reuse agents for targeted fixes within the same scope. A follow-up retains
+context. Use a fresh reviewer when changed requirements invalidate prior assumptions.
 
 Replace an implementation agent when unrelated context or stale assumptions
 would impair the next assignment. Before transfer, complete or safely stop
@@ -61,11 +58,18 @@ start, checkpoint before work that depends on it; do not silently substitute mod
 
 ## Preserve acceptance and continuity
 
-Keep the project's required checks and reviews. Run focused checks first; confirm
-that test filters matched tests. Save results, exit codes and failures. Repeat
-checks for changed inputs, failures or unresolved concerns. Reuse evidence only
-for unchanged inputs and the scope it covers. Additional independent review
-should depend on risk and available authority, not this skill alone.
+Keep required checks and reviews. Start with the smallest check that can disprove
+the claim through its caller. At a range boundary, check the adjacent excluded
+case and whether the caller can continue. Confirm test filters matched tests.
+Save results, exits and failures. Rerun affected checks. Reuse evidence within
+its verified scope. Add independent review only when risk and authority justify it.
+
+At a checkpoint, state what the intended user or component can now do and link
+the evidence. If successive fixes leave the same outcome blocked, identify the
+cause and explain how the next attempt addresses it. For a recurring constraint,
+check its source, enforcement, protection and limiting resource. If a rule needs
+to change, give its owner an alternative and a check that preserves the protection.
+Keep the rule in force until its owner changes it.
 
 Continue ready authorized work within scope and stopping conditions. Record
 base, pending paths/hashes, validation, review status, blockers, current ownership
@@ -78,7 +82,6 @@ behavior with unresolved required checks. Follow the project's defect procedure.
 
 ## Measure the result
 
-Compare equivalent accepted scope, elapsed time, corrections and validation
-outcomes. Keep tokens, dated cost estimates and allowance separate. Commit counts
-are weak work proxies. Measure context and routing changes before claiming savings;
-shorter replies alone do not establish lower context cost.
+Compare elapsed time, input and uncached input for equivalent accepted outcomes.
+Include valid corrections, required checks and reopened defects. Keep tokens,
+dated cost estimates and allowance separate. Verify savings against measured usage.

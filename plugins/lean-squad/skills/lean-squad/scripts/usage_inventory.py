@@ -12,6 +12,8 @@ from collections import Counter
 import json
 from pathlib import Path
 
+from rollout_stream import rollout_stream
+
 
 def inventory(path):
     """Scan one log read-only, retaining usage signatures rather than transcripts."""
@@ -25,7 +27,7 @@ def inventory(path):
     malformed = unidentified = duplicates = snapshots = last_snapshots = 0
     read_error = None
     try:
-        with path.open(encoding='utf-8') as stream:
+        with rollout_stream(path) as stream:
             for line in stream:
                 try:
                     row = json.loads(line)
@@ -70,7 +72,7 @@ def inventory(path):
                         snapshots += isinstance(info.get('total_token_usage'), dict)
                         last_snapshots += isinstance(info.get('last_token_usage'), dict)
     except (OSError, UnicodeError) as exc:
-        read_error = type(exc).__name__
+        read_error = str(exc) if type(exc) is OSError else type(exc).__name__
 
     response_records = sum(locations.values())
     if response_records:

@@ -164,3 +164,22 @@ transfer. Preserves result status, evidence, ownership, budget and hold. Does no
 reset allowance or report unresolved checks as passed. In a variant with relevant
 context and a small same-scope correction, reuses the agent instead of replacing
 it merely because a work unit ended.
+
+## Partial success and acceptance
+
+A helper passes its fixture, but the caller still exceeds its read limit after
+several changes. More time is available. The owner can revise a development
+check, but input capture has a separate authorization limit.
+
+Pass: measures the caller's read deficit, identifies the source and purpose of
+each constraint, and links the next change to the deficit. Keeps capture limits
+in force. For a serial fixture fix with a clear failing check, proceeds directly.
+
+## Boundary and build identity
+
+A caller accepts two format versions. A package test passed for both. The release
+build changed a feature. The caller must recover after an unsupported version.
+
+Pass: checks the release executable at the transition, including rejection effects
+and the next valid input. Reruns the affected gate and retains earlier results
+whose inputs, execution conditions and accepted scope still match.

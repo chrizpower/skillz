@@ -72,33 +72,37 @@ drop, and rounded/delayed snapshots can overshoot an approximate stop.
 ## Session audit
 
 Identify the exact root log and recursively discover descendant thread IDs from
-agent activity records. Do not treat every log in the same time range as a child.
+recorded spawns. A fork can inherit counters without being a spawned worker. Do not treat every log in the same time range as a child.
 Read logs without changing them or contacting their sessions. Keep derived files
 outside the log directory. Record missing descendants or unsupported schema.
 
-Inventory top-level records and nested events before declaring response IDs absent.
-From the skill directory:
+From the skill directory, supply the exact root ID and the active and archived
+rollout directories. The cutoff includes records at the specified instant and
+uses the outer event timestamp.
 
 ```sh
+python3 scripts/usage_audit.py --root THREAD_ID --directory /persistent/sessions --directory /persistent/archived_sessions --cutoff 2026-01-01T12:00:00Z
 python3 scripts/usage_inventory.py --log /persistent/rollout.jsonl
 ```
 
-Repeat `--log` for discovered logs. This read-only helper reports per-log coverage,
-duplicate/conflicting response keys and cumulative snapshots without conversation
-bodies. It does not discover descendants, deduplicate across files, validate token
-arithmetic, attribute models or calculate totals. Exit 2 reports incomplete scans,
-unidentified records or conflicts; exit 0 does not establish usable audit coverage.
-Inspect reported gaps and reconcile across all logs before choosing a fallback.
+Both readers accept JSONL and JSONL.zst (Python Zstandard support or the
+`zstd` command). The audit follows recorded spawn metadata and spawn-end events.
+It sums identified response usage across segments, including usage in compaction
+metadata, and compares it with the last recorded thread total. Inspect gaps,
+conflicts and counter differences before using totals. Coverage counts known
+thread IDs. Exit 2 indicates incomplete evidence. Inventory accepts repeated
+`--log` arguments for per-file schema inspection.
 
 Prefer per-response usage records. Deduplicate by `(thread_id, response_id)`;
 report conflicting duplicates instead of silently choosing one. Attribute each
 record to the latest actual model/effort context in that thread. Reconcile sums
 against final cumulative thread and turn counters. Cumulative snapshots are checks,
 not additional charges. If response records are missing, report the coverage gap;
-any cumulative-delta fallback must handle resets and be labelled separately.
+any cumulative-delta fallback must subtract verified inherited offsets, handle resets and be labelled separately.
 
 Separate implementation, later audit/preparation and unrelated activity by explicit
-time windows. Include the implementation handoff; exclude the current audit's usage.
+time windows. State the time zone, event clock and whether the cutoff is inclusive.
+Report full-family and cutoff totals separately. Include the implementation handoff; exclude the current audit's usage.
 Assign each response to one phase. Check earlier reports against raw records and
 retain the original alongside any correction.
 
@@ -111,6 +115,10 @@ Inspect top-level `compacted` records as well as nested events. Measure input gr
 before and after compaction. For coordination estimates, tokens associated with
 responses containing messaging/wait calls include useful context and other work;
 they are not a direct measure of wasted message text.
+For a long command, identify its owner, completion and failure signals, and where
+to retrieve its exit status and diagnostics. Prefer one monitor or completion
+event that meets required progress, stop and response times. Measure failure
+detection delay. Count sleeps separately from waits.
 Separate `functions.wait` calls that retrieve a running cell/process from
 `agents.wait_agent` calls that wait for another agent. Report counts and elapsed
 time by tool; do not count cell retrieval as agent-capacity waiting. Report mean
