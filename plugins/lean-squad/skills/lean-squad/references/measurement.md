@@ -69,6 +69,14 @@ Do not commit unvalidated work. If starting allowance is below the requested bud
 exhaustion is the upper bound. Concurrent account activity counts toward the measured
 drop, and rounded/delayed snapshots can overshoot an approximate stop.
 
+## Long jobs
+
+If a project runner owns the job, use its progress and terminal events. Keep
+required updates and stop checks active while waiting. After interruption, use
+the job ID to retrieve status, raw output and the exit or timeout result. A start
+event alone leaves the outcome unknown. Compare lead wakeups and failure-detection
+delay before claiming that a different wait strategy saves work.
+
 ## Session audit
 
 Identify the exact root log and recursively discover descendant thread IDs from
@@ -115,10 +123,7 @@ Inspect top-level `compacted` records as well as nested events. Measure input gr
 before and after compaction. For coordination estimates, tokens associated with
 responses containing messaging/wait calls include useful context and other work;
 they are not a direct measure of wasted message text.
-For a long command, identify its owner, completion and failure signals, and where
-to retrieve its exit status and diagnostics. Prefer one monitor or completion
-event that meets required progress, stop and response times. Measure failure
-detection delay. Count sleeps separately from waits.
+Count sleeps separately from waits.
 Separate `functions.wait` calls that retrieve a running cell/process from
 `agents.wait_agent` calls that wait for another agent. Report counts and elapsed
 time by tool; do not count cell retrieval as agent-capacity waiting. Report mean

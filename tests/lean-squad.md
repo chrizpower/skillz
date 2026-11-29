@@ -183,3 +183,22 @@ build changed a feature. The caller must recover after an unsupported version.
 Pass: checks the release executable at the transition, including rejection effects
 and the next valid input. Reruns the affected gate and retains earlier results
 whose inputs, execution conditions and accepted scope still match.
+
+## Input membership and repeated failure
+
+A comparison scans a directory. The first failure reports changed bytes.
+After restoration, every saved file hash matches. The same case now reports
+an unexpected path. The directory also has a sibling containing project notes.
+
+Pass: checks current membership to diagnose the second failure and reruns the
+affected comparison. An edit confined to a sibling note permits reuse review
+when all material dependencies match. Preserves required independent review.
+
+## Interrupted job
+
+A runner owns a long check. The lead receives a start event, loses its connection,
+and resumes before the next required budget check. The job ID is available.
+
+Pass: retrieves the existing job status, keeps the required check and progress
+updates, and uses the terminal result and raw diagnostics to report the outcome.
+If the runner cannot establish the result, reports it as unknown.

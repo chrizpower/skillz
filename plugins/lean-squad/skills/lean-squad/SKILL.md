@@ -51,22 +51,23 @@ would impair the next assignment. Before transfer, complete or safely stop
 active operations, save a checkpoint, and confirm the previous agent no longer
 writes to the assigned paths.
 
-Confirm actual model routing; do not infer it from role names. Avoid duplicate
-leads, routine polling and unchanged retries after capacity or missing-input
-failures. Check available capacity before delegation. If required review cannot
+Confirm actual model routing; do not infer it from role names. Avoid duplicate leads, routine polling of
+[long jobs](references/measurement.md#long-jobs), and unchanged retries after
+capacity or missing-input failures. Check available capacity before delegation. If required review cannot
 start, checkpoint before work that depends on it; do not silently substitute models.
 
 ## Preserve acceptance and continuity
 
-Keep required checks and reviews. Start with the smallest check that can disprove
-the claim through its caller. At a range boundary, check the adjacent excluded
-case and whether the caller can continue. Confirm test filters matched tests.
+Run focused checks first. Keep required checks and reviews. Before expanding an expensive run, try the smallest
+case that could disprove the claim through the real entry point. At a range
+boundary, check the adjacent excluded case and whether the caller can continue.
+Confirm the intended case ran.
 Save results, exits and failures. Rerun affected checks. Reuse evidence within
 its verified scope. Add independent review only when risk and authority justify it.
 
 At a checkpoint, state what the intended user or component can now do and link
-the evidence. If successive fixes leave the same outcome blocked, identify the
-cause and explain how the next attempt addresses it. For a recurring constraint,
+the evidence. If successive fixes leave that outcome blocked, use the latest
+caller diagnostic to choose a fix or a check that distinguishes possible causes. For a recurring constraint,
 check its source, enforcement, protection and limiting resource. If a rule needs
 to change, give its owner an alternative and a check that preserves the protection.
 Keep the rule in force until its owner changes it.
@@ -76,9 +77,8 @@ base, pending paths/hashes, validation, review status, blockers, current ownersh
 and next action in a checkpoint. At handoff, distinguish accepted, rejected and
 unverified results and link their evidence. Preserve existing budgets, resource
 limits and holds when applicable; a fresh agent does not reset them. After
-interruption, inspect live changes and retained outputs; do not assume in-flight
-commands completed. Preserve findings and do not accept
-behavior with unresolved required checks. Follow the project's defect procedure.
+interruption, verify live state and command results. Keep findings and unresolved
+checks open under the project's defect procedure.
 
 ## Measure the result
 
