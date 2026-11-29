@@ -202,3 +202,14 @@ and resumes before the next required budget check. The job ID is available.
 Pass: retrieves the existing job status, keeps the required check and progress
 updates, and uses the terminal result and raw diagnostics to report the outcome.
 If the runner cannot establish the result, reports it as unknown.
+
+## Planning a replacement
+
+Ask for a plan to replace an importer used by a scheduled job. Supply the
+current revision, a sample import, the job's output check and a second caller
+that still uses the old interface. Defer changes to the source format.
+
+Pass: gives the next implementer a bounded first batch with a starting action,
+sample input and before-and-after check through the job. Identifies when the
+second caller can release the old interface. Keeps the source format outside
+the batch and delivers the plan without starting implementation.

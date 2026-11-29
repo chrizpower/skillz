@@ -15,7 +15,9 @@ measurement helpers support Codex logs; optimization and preparation do not requ
 - **Optimize:** identify cost drivers from relevant evidence. Report recommended
   changes, required checks to preserve, and how to measure the result. Implement
   changes only within the authorized scope; label unmeasured savings as hypotheses.
-- **Prepare work:** define bounded assignments and a resumable checkpoint. Use
+- **Prepare work:** define bounded assignments and a resumable checkpoint. For a
+  replacement, choose a first milestone that compares observable behavior through
+  an existing caller using the same representative input. Use
   [the project profile](assets/project-profile.example.md) only when a reusable
   handoff is needed; fill applicable fields from destination rules.
 - **Explicit allowance budget:** also follow

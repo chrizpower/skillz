@@ -16,8 +16,9 @@ requirements and permissions but does not grant or enforce them.
 | Optional allowance budget | Authorized unit/amount, lead identity and persistent budget file. Follow the skill's allowance procedure. |
 | Optional audit | Exact root log, session directory, dated rate source and unknown model/rate mappings. |
 
-Handoff: objective, base, owned paths, dependencies, checks and results, blockers,
-next action and result consumer. Include routing and review ownership when used.
+For the first milestone, give the next implementer a starting action and a check
+with an observable pass condition. If a temporary interface spans milestones,
+name its remaining consumer and the condition for removal.
 
 Measurement: accepted scope, actual models, unique token totals, typical input
 size, dated cost estimate, elapsed time, corrections, validation and evidence gaps.
