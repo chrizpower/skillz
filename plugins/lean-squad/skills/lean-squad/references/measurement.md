@@ -6,14 +6,10 @@ use Python 3 with the standard library and support the Codex schemas described h
 
 ## Allowance budget
 
-Only enable a quota stop when the user requests one. Confirm its unit from the
-request. A drop of 10 percentage points from 80% remaining stops at 70%; 10% of
-that remaining balance would stop at 72%. State the interpretation when needed.
-The default consumption option is 10 points, but pass the user's amount explicitly.
-
-Use the bundled `scripts/codex_quota.py` with Python 3. Resolve its path from the
-skill directory, not the project's working directory. For example, from this
-skill directory, initialize the authorized 10-point budget:
+Confirm the requested unit. With 80% remaining, spending 10 percentage points
+leaves 70%. Spending 10% of the balance leaves 72%. Pass the authorized amount
+explicitly. From the skill directory, initialize the lead's budget at a
+project-approved persistent path:
 
 ```sh
 python3 scripts/codex_quota.py --budget-file /persistent/run/quota-budget.json --init-budget --consume-percent 10
@@ -25,27 +21,20 @@ At later milestones, including resume:
 python3 scripts/codex_quota.py --budget-file /persistent/run/quota-budget.json
 ```
 
-Replace the example file path with the project's persistent run path. The reader
-uses CODEX_THREAD_ID, or explicit `--session` / `--log` with current lead identity.
-It does not select the newest log. Override `--sessions-dir` when the installation
-uses another log directory. Never initialize a future run's budget from a planning
-session or reset a saved baseline to gain more allowance.
-On resume, keep the same lead session identity and saved budget file. A new
-session or budget file is a new round, not a continuation; initialize it only
-with explicit authorization for that round and budget. Existing authorization
-for that round remains valid; do not ask again.
+Use `CODEX_THREAD_ID` or an explicit `--session` or `--log` for the current
+lead. Set `--sessions-dir` for a different log directory. Never select a log by
+recency or initialize a future run from a planning session.
 
-Before preparing a continuation, identify the stop: quota exhaustion requires a
-checkpoint; invalid telemetry requires diagnosis without rebasing; project resource
-limits require the missing capacity; implementation failures require correction.
-More allowance does not resolve the latter three. Reuse a valid budget that still
-permits work unless the user explicitly authorizes a new round.
+Initialization validates fresh telemetry and exclusively creates a schema-v1
+baseline with lead identity, observation time, initial usage, reset window,
+budget and remaining floor. Workers follow the lead's fresh decision. Resume
+with the same lead, file and window. A new lead session or budget file starts
+a new round. Use it only with authorization for that round and budget.
 
-Initialization creates a schema-v1 JSON baseline exclusively, after fresh telemetry
-validation. It saves the lead session, starting used/remaining percentage, observation
-time, reset identity, consumption amount and derived remaining floor. Later checks
-must use the same lead session and reset window. Other agents use the lead's fresh
-budget decision; a child must not create its own budget or impersonate the lead.
+Diagnose the stop before proposing another round. Checkpoint at exhaustion,
+diagnose invalid telemetry against the saved baseline, obtain missing project
+capacity or fix the implementation defect. Continue under a valid budget while
+allowance remains.
 
 Exit codes: 0 permits new work under the budget; 2 stops new work; 3 means unknown
 or invalid telemetry/state. In budget mode, allow one bounded refresh for stale
@@ -56,11 +45,9 @@ Larger changes, expired windows and usage rollback remain invalid.
 The helper retains a legacy fixed-floor mode for compatibility; use `--budget-file`
 for relative budgets and do not combine it with `--min-remaining-percent`.
 
-The adapter supports fresh weekly primary-window telemetry (`window_minutes=10080`)
-from local Codex JSONL logs. It rejects unsupported telemetry, changed windows,
-identity mismatches and usage rollback. It is not a universal billing API or a
-background process interrupter. If a destination uses another schema/window, report
-that limitation and adapt/test the reader before relying on it.
+The reader supports fresh weekly primary-window telemetry (`window_minutes=10080`)
+in local Codex JSONL logs. Check the destination schema and window before relying
+on it. The lead must act on the result.
 
 The lead checks before new assignments/slices/large gates and at natural milestones
 about five minutes apart, combining adjacent fresh checks. At the limit, start no
@@ -79,14 +66,10 @@ delay before claiming that a different wait strategy saves work.
 
 ## Session audit
 
-Identify the exact root log and recursively discover descendant thread IDs from
-recorded spawns. A fork can inherit counters without being a spawned worker. Do not treat every log in the same time range as a child.
-Read logs without changing them or contacting their sessions. Keep derived files
-outside the log directory. Record missing descendants or unsupported schema.
-
-From the skill directory, supply the exact root ID and the active and archived
-rollout directories. The cutoff includes records at the specified instant and
-uses the outer event timestamp.
+Read active and archived rollouts without changing them or contacting sessions.
+Write derived files outside the log directories. Select an exact root ID or all
+roots. Family membership follows recorded spawns. A planning fork can inherit
+counters independently. The cutoff includes the specified outer event timestamp.
 
 ```sh
 python3 scripts/usage_audit.py --root THREAD_ID --directory /persistent/sessions --directory /persistent/archived_sessions --cutoff 2026-01-01T12:00:00Z
@@ -95,24 +78,20 @@ python3 scripts/usage_inventory.py --log /persistent/rollout.jsonl
 ```
 
 Both readers stream JSONL and JSONL.zst using Python Zstandard support, the
-`zstd` command or system `libzstd`. Named spawn acknowledgments need a matching
-child under the recorded parent. Aborted dispatches create no child. All-root
-mode shares one index and counts each thread once in environment totals. Inspect
-archive-read issues separately from each family’s coverage.
-It sums identified response usage across segments, including usage in compaction
-metadata or `latest_token_usage_record`, and compares it with the last recorded
-thread total. A difference equal to identified compaction usage is reported
-separately from a verified inherited baseline or an unexplained difference. Inspect gaps,
-conflicts and counter differences before using totals. Coverage counts known
-thread IDs. Exit 2 indicates incomplete evidence. Inventory accepts repeated
-`--log` arguments for per-file schema inspection.
+`zstd` command or system `libzstd`. Use repeated `--log` arguments for
+per-file schema inventory. Named spawn acknowledgments need a matching child
+under the recorded parent. Aborted dispatches create no child. All-root mode
+shares one index and counts each thread once in environment totals.
 
-Prefer per-response usage records. Deduplicate by `(thread_id, response_id)`;
-report conflicting duplicates instead of silently choosing one. Attribute each
-record to the latest actual model/effort context in that thread. Reconcile sums
-against final cumulative thread and turn counters. Cumulative snapshots are checks,
-not additional charges. If response records are missing, report the coverage gap;
-any cumulative-delta fallback must subtract verified inherited offsets, handle resets and be labelled separately.
+Deduplicate response usage across segments by thread and response ID, including
+compaction metadata and `latest_token_usage_record`. Report conflicts. Attribute
+usage to observed model and effort in that thread. Reconcile against final turn
+and thread counters. Report differences matching compaction usage, verified
+inherited baselines and unexplained differences separately. Use counters only
+for reconciliation or a labelled fallback that handles resets and subtracts verified
+inherited offsets. Report missing records and descendants. Coverage counts known thread
+IDs. Inspect family gaps separately from archive-read issues. Exit 2 indicates
+incomplete evidence.
 
 Separate implementation, later audit/preparation and unrelated activity by explicit
 time windows. State the time zone, event clock and whether the cutoff is inclusive.

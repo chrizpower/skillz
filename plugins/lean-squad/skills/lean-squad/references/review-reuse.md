@@ -1,8 +1,5 @@
 # Evidence and review reuse
 
-Use when repeated evidence or equivalent task instances consume review context.
-Project acceptance and review requirements govern any reuse.
-
 ## Compact evidence
 
 For verbose commands, retain required stdout, stderr and the command exit status
@@ -20,19 +17,14 @@ they do not replace semantic review or acceptance tests.
 
 ## Equivalent task instances
 
-Similar file shape does not establish equivalent behavior. Use a shared contract
-only when assumptions, invariants, authority, failure behavior and acceptance are
-unchanged; identify the variable command/data fields.
+Where project rules permit, review a shared contract once when its assumptions,
+invariants, authority, failure behavior and acceptance criteria match. Identify
+variable commands and data. Check each instance's bindings, changes and execution
+evidence through its required review path. Keep its evidence links.
 
-Where project rules permit, review that common contract once, then check each
-exact instance's bindings, changes and execution evidence through the required
-review path. Reuse evidence only for identical inputs and covered scope; retain
-each instance's evidence links. A changed assumption or semantic rule requires
-focused review before dependent work proceeds.
-
-Preserve historical reviews as evidence of their original scope. Do not rewrite
-them to imply coverage of a later contract. This procedure grants no authority
-to omit required checks or reviews.
+Reuse results only for identical effective inputs within the original scope.
+Preserve historical reviews with that scope. Review changed assumptions or
+semantics before dependent work.
 
 ## Build and input identity
 
