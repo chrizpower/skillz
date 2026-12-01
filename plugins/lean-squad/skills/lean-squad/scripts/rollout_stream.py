@@ -1,8 +1,10 @@
 """Open plain and Zstandard rollout files as read-only text streams."""
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from io import TextIOWrapper
 import subprocess
+
+from zstd_lines import lines
 
 
 @contextmanager
@@ -17,8 +19,10 @@ def rollout_stream(path, *, header_only=False):
         try:
             process = subprocess.Popen(['zstd', '-dc', '--', str(path)],
                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        except FileNotFoundError as error:
-            raise OSError('Zstandard support unavailable') from error
+        except FileNotFoundError:
+            with closing(lines(path)) as stream:
+                yield stream
+            return
         try:
             with TextIOWrapper(process.stdout, encoding='utf-8') as stream:
                 yield stream

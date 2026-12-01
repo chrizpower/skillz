@@ -5,8 +5,10 @@ Project acceptance and review requirements govern any reuse.
 
 ## Compact evidence
 
-Retain full failure output once in a stable artifact. Link its path, size, digest,
-command status and correction from concise notes instead of copying prior histories.
+For verbose commands, retain required stdout, stderr and the command exit status
+together. Link the capture from the handoff with enough diagnostic context for
+the next owner to act. Include size and digest when needed to identify the
+artifact. Report short results directly.
 Preserve required bodies and meaningful repeated occurrences; matching bytes alone
 do not justify removing evidence.
 

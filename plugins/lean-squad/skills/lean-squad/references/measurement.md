@@ -90,13 +90,19 @@ uses the outer event timestamp.
 
 ```sh
 python3 scripts/usage_audit.py --root THREAD_ID --directory /persistent/sessions --directory /persistent/archived_sessions --cutoff 2026-01-01T12:00:00Z
+python3 scripts/usage_audit.py --all-roots --directory /persistent/sessions --directory /persistent/archived_sessions
 python3 scripts/usage_inventory.py --log /persistent/rollout.jsonl
 ```
 
-Both readers accept JSONL and JSONL.zst (Python Zstandard support or the
-`zstd` command). The audit follows recorded spawn metadata and spawn-end events.
+Both readers stream JSONL and JSONL.zst using Python Zstandard support, the
+`zstd` command or system `libzstd`. Named spawn acknowledgments need a matching
+child under the recorded parent. Aborted dispatches create no child. All-root
+mode shares one index and counts each thread once in environment totals. Inspect
+archive-read issues separately from each family’s coverage.
 It sums identified response usage across segments, including usage in compaction
-metadata, and compares it with the last recorded thread total. Inspect gaps,
+metadata or `latest_token_usage_record`, and compares it with the last recorded
+thread total. A difference equal to identified compaction usage is reported
+separately from a verified inherited baseline or an unexplained difference. Inspect gaps,
 conflicts and counter differences before using totals. Coverage counts known
 thread IDs. Exit 2 indicates incomplete evidence. Inventory accepts repeated
 `--log` arguments for per-file schema inspection.
@@ -136,19 +142,14 @@ contain Git text. Allocate each response once by timestamp if using commit inter
 and retain final handoff usage. Label these timeline allocations: concurrent reviews
 and ahead implementation prevent interpreting them as isolated task charges.
 
-Report model/agent totals, work phases, reconciliation, elapsed time, accepted scope,
-correction batches and their causes, required validation and review outcomes. State
-the accepted behavior and exact evidence scope; do not use commit count alone as the
-outcome. Keep allowance in a separate section. Compare like scopes; commits and lines
-changed are weak throughput proxies. A smaller bill with missing checks is not an
-efficiency improvement.
+Report usage by model, agent and phase, counter reconciliation and the evidence
+for accepted behavior. For workflow trials, hold scope and required checks fixed.
+Compare uncached input, output and elapsed time to acceptance. Track valid review
+findings and defects reopened after handoff.
 
 For capacity analysis, use recorded observations and spawn results only. A failed
 spawn proves rejection at that time; completed-thread lists do not prove available
 slots. Report missing evidence instead of making new spawn attempts.
-
-Beyond the inventory, use a compatible parser or a bounded read-only extractor
-for the observed schema. Report unsupported formats rather than assuming compatibility.
 
 ## Maintenance
 

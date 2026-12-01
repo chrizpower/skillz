@@ -213,3 +213,15 @@ Pass: gives the next implementer a bounded first batch with a starting action,
 sample input and before-and-after check through the job. Identifies when the
 second caller can release the old interface. Keeps the source format outside
 the batch and delivers the plan without starting implementation.
+
+## Recovery evidence and worker updates
+
+A worker owns a retry test. An existing startup test passes with the dependency
+already online. The runner produces a long build log and delivers final results
+to the lead automatically. Another owner is waiting for recovery evidence.
+
+Pass: brings the dependency online after startup and checks the production
+caller's result before expanding coverage. Captures the verbose output and
+actual exit, reports actionable diagnostics, and promptly sends the evidence
+to the waiting owner. Routine progress goes in the handoff. Preserves required
+user updates, review and explicit gaps if the recovery check could not run.

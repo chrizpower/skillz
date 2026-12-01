@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize recorded responses for one spawn family in supplied rollout directories."""
+"""Summarize recorded responses for spawn families in supplied rollout directories."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -36,6 +36,7 @@ def tokens(usage):
 def index_logs(directories, issues):
     files = defaultdict(set)
     children = defaultdict(set)
+    names_by_parent = defaultdict(set)
 
     def walk_error(error):
         issues.add(str(error))
@@ -58,21 +59,54 @@ def index_logs(directories, issues):
                         if isinstance(source, dict) and isinstance(source.get('subagent'), dict):
                             spawn = source['subagent'].get('thread_spawn', {})
                             if spawn.get('parent_thread_id'):
-                                children[spawn['parent_thread_id']].add(thread)
+                                parent = spawn['parent_thread_id']
+                                children[parent].add(thread)
+                                name = spawn.get('agent_path') or meta.get('agent_path') or spawn.get('task_name')
+                                if name:
+                                    names_by_parent[parent, name].add(thread)
                 except (OSError, UnicodeError, StopIteration, ValueError, TypeError, KeyError, AttributeError) as error:
                     issues.add(f'{path}: {error}' if isinstance(error, OSError)
                                else f'{path}: unsupported or unreadable header')
 
-    return files, children
+    return files, children, names_by_parent
 
 
-def scan_thread(thread, paths, children, issues, cutoff, through):
+def spawn_result(output, thread, names, children, issues, aborted, call):
+    if isinstance(output, list):
+        output = '\n'.join(item.get('text', '') for item in output if isinstance(item, dict))
+    if output == 'aborted before dispatch':
+        aborted.add(call)
+        return
+    if isinstance(output, str):
+        try:
+            output = json.loads(output)
+        except ValueError:
+            output = {}
+    if not isinstance(output, dict):
+        output = {}
+    if output.get('agent_id'):
+        children.add(output['agent_id'])
+    elif output.get('task_name'):
+        name = output['task_name']
+        matches = names.get((thread, name), set())
+        if len(matches) == 1:
+            children.update(matches)
+        else:
+            reason = 'ambiguous' if matches else 'missing'
+            issues.add(f'{thread}: {reason} child for task {name}')
+    elif not output.get('error'):
+        issues.add(f'{thread}: unresolved spawn result')
+
+
+def scan_thread(thread, paths, children, names, issues, cutoff, through):
     records = {}
     conflicts = set()
     snapshots = []
     fork = False
     turn_snapshots = defaultdict(list)
     spawn_calls = set()
+    aborted = set()
+    compacted = set()
     for path in sorted(paths):
         number = 0
         model = 'unknown'
@@ -93,17 +127,7 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
                             spawn_calls.add(p['call_id'])
                     elif kind == 'response_item' and p.get('type') == 'function_call_output':
                         if p.get('call_id') in spawn_calls:
-                            result = p['output']
-                            if isinstance(result, str):
-                                try:
-                                    result = json.loads(result)
-                                except ValueError:
-                                    issues.add(f'{thread}: unsupported spawn result')
-                                    continue
-                            if result.get('agent_id'):
-                                children.add(result['agent_id'])
-                            elif not result.get('error'):
-                                issues.add(f'{thread}: unresolved spawn result')
+                            spawn_result(p['output'], thread, names, children, issues, aborted, p['call_id'])
                     elif kind == 'collab_agent_spawn_end' and p.get('new_agent_id'):
                         children.add(p['new_agent_id'])
                     elif kind == 'token_count':
@@ -115,8 +139,8 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
                                 (instant(row['timestamp']), tokens(info['turn_token_usage'])))
                     elif kind in ('compacted', 'token_usage_record'):
                         if kind == 'compacted':
-                            p = p.get('metadata') or p
-                            p = p.get('token_usage_record') or p
+                            metadata = p.get('metadata') or p
+                            p = p.get('latest_token_usage_record') or metadata.get('token_usage_record') or metadata
                         if (p.get('thread_id') or p.get('session_id') or thread) != thread:
                             continue
                         response = p.get('response_id')
@@ -125,6 +149,8 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
                             continue
                         counts = tokens(p['usage'])
                         stamp = instant(row['timestamp'])
+                        if kind == 'compacted':
+                            compacted.add(response)
                         if response in records:
                             old_stamp, old_counts, _, _ = records[response]
                             if counts != old_counts:
@@ -133,7 +159,8 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
                                 continue
                         records[response] = stamp, counts, p.get('model') or model, p.get('turn_id')
         except (OSError, UnicodeError, AttributeError, TypeError, KeyError, ValueError) as error:
-            issues.add(f'{path} near line {number}: incomplete scan ({type(error).__name__})')
+            reason = str(error) if isinstance(error, OSError) else type(error).__name__
+            issues.add(f'{path} near line {number}: incomplete scan ({reason})')
     subtotal = Counter()
     models = defaultdict(Counter)
     turn_counts = defaultdict(Counter)
@@ -152,6 +179,10 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
             issues.add(f'{thread}: unreconciled turn counter')
     inherited = None
     difference = None
+    compaction_tokens = Counter()
+    for key in compacted - conflicts:
+        compaction_tokens.update(records[key][1])
+    matches_compaction = False
     if snapshots:
         difference = Counter(max(snapshots, key=lambda item: item[0])[1])
         difference.subtract(subtotal)
@@ -160,46 +191,90 @@ def scan_thread(thread, paths, children, issues, cutoff, through):
             if first_time < min(record[0] for record in records.values()) and difference == baseline:
                 inherited = baseline
                 difference.subtract(baseline)
+        if compaction_tokens and difference == Counter({k: -v for k, v in compaction_tokens.items()}):
+            matches_compaction = True
+            difference.update(compaction_tokens)
         if any(difference.values()):
             issues.add(f'{thread}: unexplained cumulative difference (check inherited offset or missing usage)')
-    return subtotal, dict(models=dict(models), conflicting_responses=sorted(conflicts),
+    return subtotal, dict(responses=len(records) - len(conflicts), aborted_dispatches=len(aborted),
+                          compaction_usage=compaction_tokens, snapshot_difference_matches_compaction=matches_compaction,
+                          models=dict(models), conflicting_responses=sorted(conflicts),
                           inherited_start=inherited, unexplained_counter_difference=difference)
 
 
 def audit(root, directories, cutoff):
-    issues = set()
-    files, children = index_logs(directories, issues)
-    pending = [root]
-    visited = set()
-    reports = {}
-    full, through = Counter(), Counter()
-    while pending:
-        thread = pending.pop()
-        if thread in visited:
-            continue
-        visited.add(thread)
-        if not files[thread]:
+    archive_issues = set()
+    files, children, names = index_logs(directories, archive_issues)
+    scanned = {}
+
+    def scan(thread):
+        if thread not in scanned:
+            issues = set()
+            through = Counter()
+            total, report = scan_thread(thread, files[thread], children[thread], names,
+                                        issues, cutoff, through)
+            scanned[thread] = total, through, report, issues
+        return scanned[thread]
+
+    def family(start):
+        visited = set()
+        pending = [start]
+        reports = {}
+        full, through = Counter(), Counter()
+        issues = set()
+        while pending:
+            thread = pending.pop()
+            if thread in visited:
+                continue
+            visited.add(thread)
+            if files.get(thread):
+                counts, window, reports[thread], gaps = scan(thread)
+                issues.update(gaps)
+                full.update(counts)
+                through.update(window)
+            else:
+                issues.add(f'{thread}: missing rollout')
             pending.extend(children[thread] - visited)
-            issues.add(f'{thread}: missing rollout')
-            continue
-        subtotal, reports[thread] = scan_thread(thread, files[thread], children[thread],
-                                                issues, cutoff, through)
-        pending.extend(children[thread] - visited)
-        full.update(subtotal)
-    return dict(root=root, discovered=len(visited), found=len(reports), threads=reports,
-                full_observed=full, inclusive_cutoff_utc=cutoff.isoformat() if cutoff else None,
-                through_cutoff_observed=through if cutoff else None, issues=sorted(issues))
+        return dict(root=start, discovered=len(visited), found=len(reports), threads=reports,
+                    full_observed=full, inclusive_cutoff_utc=cutoff.isoformat() if cutoff else None,
+                    through_cutoff_observed=through if cutoff else None, issues=sorted(issues))
+
+    if root is not None:
+        report = family(root)
+        report['archive_issues'] = sorted(archive_issues)
+        return report
+
+    for thread in files:
+        scan(thread)
+    members = {child for group in children.values() for child in group}
+    roots = (set(files) | set(children)) - members
+    families = {root: family(root) for root in sorted(roots)}
+    memberships = Counter(thread for report in families.values() for thread in report['threads'])
+    issues = [f'{thread}: belongs to {memberships[thread]} root families' for thread in files
+              if memberships[thread] != 1]
+    full, through = Counter(), Counter()
+    for counts, window, _, _ in scanned.values():
+        full.update(counts)
+        through.update(window)
+    return dict(families=families, threads=len(scanned), full_observed=full,
+                inclusive_cutoff_utc=cutoff.isoformat() if cutoff else None,
+                through_cutoff_observed=through if cutoff else None, issues=issues,
+                archive_issues=sorted(archive_issues))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--root', required=True, help='Exact root thread ID')
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--root', help='Exact root thread ID')
+    group.add_argument('--all-roots', action='store_true', help='Audit all indexed families')
     parser.add_argument('--directory', action='append', required=True, type=Path)
     parser.add_argument('--cutoff', type=instant)
     args = parser.parse_args()
     report = audit(args.root, args.directory, args.cutoff)
     print(json.dumps(report, indent=2))
-    return 2 if report['issues'] else 0
+    incomplete = report['issues'] or report['archive_issues'] or any(
+        family['issues'] for family in report.get('families', {}).values())
+    return 2 if incomplete else 0
 
 
 if __name__ == '__main__':

@@ -30,20 +30,22 @@ measurement helpers support Codex logs; optimization and preparation do not requ
 
 ## Bound context and coordination
 
-Start with the current checkpoint, contract and relevant source spans. Prefer
-final closeout evidence over interim records; load history only when it can
-change a decision. Link full outputs and quote only relevant results and diagnostics.
-For repeated evidence or equivalent task instances, read
+Start with the checkpoint, contract and relevant source. Prefer final evidence.
+Load history or expand output when it can change a decision. Capture verbose
+output once and return the command status, actionable diagnostic and evidence
+path. For repeated evidence or equivalent task instances, read
 [evidence and review reuse](references/review-reuse.md).
 
-Use one implementer for serial work. Delegate only when authorized and an
-independent bounded task justifies coordination cost. Assign objective, base,
-owned paths, invariants, checks, exclusions and expected result. Name who needs
-that result and when; preserve other writers' edits.
+Use one implementer for serial work. Delegate only authorized, independent work
+that justifies coordination cost. Specify objective, base, owned paths, invariants,
+checks, exclusions, result and consumer. Preserve other writers' edits.
+Name the event that needs a message. Promptly share blockers, findings that
+change ongoing work, and evidence that unblocks another owner. Combine routine
+progress with handoff. Use automatic final delivery when it reaches the consumer.
+Keep required user updates.
 
-Start new agents with fresh context by default. Use the supported history option. Include applicable instructions
-and relevant conversation decisions in the brief. Inherit history only when
-the assignment needs it.
+Start agents with fresh context by default using the supported history option.
+Include applicable instructions and decisions. Inherit history only when needed.
 
 Reuse agents for targeted fixes within the same scope. A follow-up retains
 context. Use a fresh reviewer when changed requirements invalidate prior assumptions.
@@ -63,7 +65,9 @@ start, checkpoint before work that depends on it; do not silently substitute mod
 Run focused checks first. Keep required checks and reviews. Before expanding an expensive run, try the smallest
 case that could disprove the claim through the real entry point. At a range
 boundary, check the adjacent excluded case and whether the caller can continue.
-Confirm the intended case ran.
+For recovery or delivery, trigger the event early. For example, bring a
+dependency online after startup and observe the caller recover. Confirm the
+intended case ran.
 Save results, exits and failures. Rerun affected checks. Reuse evidence within
 its verified scope. Add independent review only when risk and authority justify it.
 
@@ -76,8 +80,8 @@ Keep the rule in force until its owner changes it.
 
 Continue ready authorized work within scope and stopping conditions. Record
 base, pending paths/hashes, validation, review status, blockers, current ownership
-and next action in a checkpoint. At handoff, distinguish accepted, rejected and
-unverified results and link their evidence. Preserve existing budgets, resource
+and next action in a checkpoint. At handoff, link accepted and rejected results and
+name required behavior that still lacks direct evidence. Preserve existing budgets, resource
 limits and holds when applicable; a fresh agent does not reset them. After
 interruption, verify live state and command results. Keep findings and unresolved
 checks open under the project's defect procedure.
@@ -85,5 +89,5 @@ checks open under the project's defect procedure.
 ## Measure the result
 
 Compare elapsed time, input and uncached input for equivalent accepted outcomes.
-Include valid corrections, required checks and reopened defects. Keep tokens,
+Include output tokens, valid review findings, required checks and reopened defects. Keep tokens,
 dated cost estimates and allowance separate. Verify savings against measured usage.
