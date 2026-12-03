@@ -16,7 +16,8 @@
 ## Skill design
 
 - Define when the skill should activate, its expected result, and representative success and failure cases.
-- Define one clear purpose per skill. Prefer narrow corrections supported by observed failures. Consolidate overlap before adding instructions; use references for substantial detail needed only in specific cases.
+- Keep one clear purpose per skill. Before expanding its instructions, identify a case where an agent could follow the current wording and still make the wrong decision.
+- Prefer the smallest correction that serves the skill’s purpose and applies across projects. Consolidate overlapping guidance. If the current rule already covers the case, add a behavioral test only when coverage is missing. Keep project-specific procedures in the destination project and substantial conditional detail in references.
 - Before and after substantive edits, compare word counts for `SKILL.md` and changed references separately. Explain growth; prefer replacing or consolidating instructions over adding them. Fewer words alone do not prove better results.
 - When shortening instructions, preserve scope, authority, stopping conditions, and evidence distinctions. Check revised guidance against existing behavioral scenarios.
 - Use examples within scope. Stop exploring related systems when further detail cannot change the result.
